@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -20,9 +24,14 @@ jobs:
           cache-dependency-path: |
             BackendApi/BackendApi.csproj
             BackendApi.Tests/BackendApi.Tests.csproj
-      - run: dotnet restore BackendApi.Tests/BackendApi.Tests.csproj
-      - run: dotnet test BackendApi.Tests/BackendApi.Tests.csproj --no-restore --configuration Release
-      - run: dotnet list BackendApi/BackendApi.csproj package --vulnerable --include-transitive
+      - name: Restore solution
+        run: dotnet restore AssignmentSubmissionManagementSystem.sln
+      - name: Build solution
+        run: dotnet build AssignmentSubmissionManagementSystem.sln --no-restore --configuration Release
+      - name: Run tests
+        run: dotnet test AssignmentSubmissionManagementSystem.sln --no-build --no-restore --configuration Release
+      - name: Audit backend dependencies
+        run: dotnet list BackendApi/BackendApi.csproj package --vulnerable --include-transitive
 
   frontend:
     runs-on: ubuntu-latest
@@ -36,7 +45,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: FrontendWeb/package-lock.json
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run build
-      - run: npm audit --audit-level=high
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
