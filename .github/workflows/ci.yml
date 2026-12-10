@@ -53,3 +53,46 @@ jobs:
         run: npm run build
       - name: Audit dependencies
         run: npm audit --audit-level=high
+
+  container:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-postgres-password
+      Jwt__Key: ci-only-jwt-signing-key-with-more-than-thirty-two-bytes
+      SeedData__AdminPassword: CI-Admin-Password-2026!
+      SeedData__TeacherPassword: CI-Teacher-Password-2026!
+      SeedData__StudentPassword: CI-Student-Password-2026!
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Build full-stack images
+        run: docker compose build
+      - name: Start full stack
+        run: docker compose up --detach --wait --wait-timeout 180
+      - name: Smoke test frontend, PostgreSQL readiness and Swagger
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8080/
+          curl --fail --silent --show-error http://127.0.0.1:8080/health/ready
+          curl --fail --silent --show-error http://127.0.0.1:8080/swagger/v1/swagger.json > /dev/null
+      - name: Smoke test login and authenticated class creation
+        run: |
+          response=$(curl --fail --silent --show-error \
+            -H "Content-Type: application/json" \
+            -d '{"email":"admin@school.com","password":"CI-Admin-Password-2026!"}' \
+            http://127.0.0.1:8080/api/auth/login)
+          token=$(printf '%s' "$response" | jq -r '.token')
+          test -n "$token" && test "$token" != "null"
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $token" \
+            http://127.0.0.1:8080/api/classes
+          created=$(curl --fail --silent --show-error \
+            -X POST \
+            -H "Authorization: Bearer $token" \
+            -H "Content-Type: application/json" \
+            -d '{"name":"CI Smoke Test","section":"A"}' \
+            http://127.0.0.1:8080/api/classes)
+          printf '%s' "$created" | jq -e '.id > 0'
+      - name: Stop full stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans
