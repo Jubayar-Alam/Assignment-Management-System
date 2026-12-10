@@ -1,17 +1,17 @@
-# Security audit and hardening report
+# Security audit and engineering status
 
-**Scope:** ASP.NET Core API, React/Vite client, data model, dependency manifests, tests, and repository hygiene.  
-**Status:** Engineering review of the current default-branch source; not a penetration test or production certification.
+**Scope:** ASP.NET Core API, React/Vite frontend, EF Core data model, dependency manifests, CI pipeline, Docker Compose runtime and repository attribution.  
+**Status:** Source-level engineering review plus automated CI checks. This is not a penetration test, formal security assessment or production certification.
 
 ## Executive summary
 
-The application includes meaningful application-level controls: JWT validation, BCrypt password hashing, role and object-level authorization, bounded request DTOs, relational uniqueness/check constraints, login rate limiting, status history, audit events, optional integrations, and automated dependency/code scanning.
+The application has meaningful application-level controls: JWT validation, BCrypt password hashing, role and resource-level authorization, bounded request DTOs, relational uniqueness/check constraints, login rate limiting, submission status history, audit events, optional integrations and automated dependency/code scanning.
 
-The repository is not represented as vulnerability-free. The CI pipeline previously reported a high-severity Vite advisory. The dependency update is being applied separately and must pass a fresh CI run before it is considered resolved.
+The repository is maintained under the authenticated GitHub account `Jubayar-Alam`. At the start of this review, the two commits on `main` were both attributed by GitHub to `Jubayar-Alam`. The engineering changes in this review are also committed under that account.
 
-## Controls present in the current source
+## Controls present in the source
 
-| Area | Current implementation |
+| Area | Implementation |
 |---|---|
 | Authentication | JWT signature, issuer, audience and expiry validation; per-user token-version check |
 | Passwords | BCrypt hashing and verification; dummy hash verification for unknown login identities |
@@ -20,41 +20,46 @@ The repository is not represented as vulnerability-free. The CI pipeline previou
 | Login abuse | Per-IP in-process fixed-window limiter |
 | Auditability | Application audit events and submission status history |
 | Integrations | SMTP and outgoing webhooks disabled by default; webhook HMAC-SHA256 signature |
-| Browser/API | Explicit CORS origins, HTTPS redirection outside tests, security response headers |
+| Browser/API | Explicit CORS origins, HTTPS redirection, security response headers |
 | Automation | GitHub Actions CI, CodeQL and Dependabot |
+| Local runtime | Docker Compose, PostgreSQL health dependency, startup migrations and seeded local demo users |
 
-## Findings and required actions
+## Findings and actions
 
-### 1. Credential exposure in historical development artifacts
+### 1. Repository authorship and contributor attribution
 
-A previous development artifact contained a database password and JWT signing key. Removing the file from the current tree does not invalidate copies in historical commits, clones, caches or forks.
+The inspected pre-change default branch had two commits. Both were attributed to the GitHub login `Jubayar-Alam`. A commit-author search for the reported third-party contributor returned no commits. The inspected pull-request head commits were authored by `Jubayar-Alam` or `dependabot[bot]`; no third-party individual author was found. The source-code search on the default branch also returned no matching attribution.
+
+This evidence does not support rewriting the current default-branch history: no third-party individual commit was found in the inspected history. Rewriting history without an offending commit SHA would be destructive and would not reliably remove a cached GitHub contributor display or old pull-request metadata.
+
+If GitHub's contributor page still displays another person, verify the exact contributor link and the commit(s) GitHub associates with that entry. If the entry is stale after a history change, allow GitHub's contributor statistics to recalculate. Do not rewrite unrelated valid commits or delete Dependabot records to manipulate attribution.
+
+### 2. Historical credentials
+
+A previous development artifact was reported to contain a database password and JWT signing key. Removing a file from the current tree does not invalidate copies in old commits, clones, caches or forks.
 
 Required actions:
 
-1. Rotate the database password and JWT signing key if either was ever real or reused.
-2. Revoke tokens signed with an exposed JWT key by replacing the key.
+1. Rotate the database password and JWT signing key if either was real or reused.
+2. Replace the JWT key to invalidate tokens signed with an exposed key.
 3. Review deployed secrets and logs for reuse.
-4. Keep real secrets in a managed secret store, never in Git, `.env.example`, appsettings files or workflow YAML.
-
-### 2. Git history and account attribution
-
-The current `main` branch is a single root commit authored and committed by `Jubayar-Alam`. That establishes the attribution shown by the current default-branch commit history.
-
-There are still closed Dependabot pull requests and old Dependabot branches in the repository. Deleting a branch does not erase the pull-request record or guarantee that GitHub's contributor and activity views update immediately. Do not force-push or delete references solely to manipulate the contributor display. Preserve provenance and only perform history cleanup when there is a legitimate secret-removal or repository-maintenance reason.
-
-Repository: https://github.com/Jubayar-Alam/Assignment-Management-System
+4. Keep secrets out of Git. The committed `.env.example` contains local-only sample values; replace them in your ignored local `.env` file and never use them in production.
 
 ### 3. Dependency and CI status
 
-The CI workflow runs backend tests, a NuGet vulnerability check, frontend lint/build, and an npm high-severity audit. A successful test/build does not mean the dependency audit passed. Treat the latest workflow result as authoritative and fix or explicitly document each advisory before release.
+The earlier high-severity Vite dependency finding was addressed by upgrading the frontend dependency. The backend .NET 10 dependencies were updated and the NuGet audit was made part of CI.
 
-### 4. Database verification
+The previous main-branch CI run passed the backend tests, backend dependency audit, frontend lint/build, npm high-severity audit and CodeQL. The new engineering pull request at commit `0c59c0a44a7202f73879bd5e1b54f5b5d6cf6a21` also passed all of those checks and CodeQL. The backend test run reported 34 passing tests and no failures. Its container job successfully built both images, started the full stack against PostgreSQL, checked readiness and Swagger, signed in as the seeded administrator, and created a class through the authenticated API.
 
-The automated API tests use EF Core InMemory. They are not a substitute for tests against PostgreSQL. Before production, add disposable PostgreSQL integration tests for migrations, unique/check constraints, SQL translation, transactions and concurrent writes.
+### 4. Database and runtime verification
+
+The xUnit suite uses EF Core InMemory for fast application-level tests. InMemory is not PostgreSQL and does not prove provider-specific SQL translation, migration compatibility, transaction semantics, locking or concurrent-write behavior.
+
+The Docker Compose verification is intended to cover a real PostgreSQL startup, EF migrations, readiness, seeded admin login and an authenticated class-management request. A broader PostgreSQL integration suite and concurrency tests remain recommended.
 
 ### 5. Operational controls still needed
 
-- Use TLS and restrict PostgreSQL network access.
+- Use TLS and restrict PostgreSQL network access in deployed environments.
 - Store secrets in a managed secret store and rotate them periodically.
 - Back up the database and test restore procedures.
 - Use centralized rate limiting for multiple API instances; the current limiter is process-local.
@@ -65,6 +70,6 @@ The automated API tests use EF Core InMemory. They are not a substitute for test
 
 ## Verification boundaries
 
-The current CI can establish that the configured build, test, lint, dependency-audit and CodeQL jobs pass for a specific commit. It does not establish that the deployed environment is secure, that real PostgreSQL behavior is fully covered, or that the application has no exploitable vulnerabilities.
+Passing CI establishes that the configured checks pass for a specific commit. It does not establish that a deployed environment is secure, that every PostgreSQL concurrency scenario is covered, or that the application has no exploitable vulnerabilities.
 
-Never advertise this report as a certification or penetration-test result.
+Do not describe this report as a penetration test or certification.
