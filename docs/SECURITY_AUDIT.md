@@ -26,9 +26,9 @@ The repository is maintained under the authenticated GitHub account `Jubayar-Ala
 
 ## Findings and actions
 
-### 1. Repository authorship and the Joy Kumar Bhuiyan contributor entry
+### 1. Repository authorship and contributor attribution
 
-The inspected pre-change default branch had two commits. Both were attributed to the GitHub login `Jubayar-Alam`. The commit search for `Joy-Kumar-Bhuiyan` returned no commits. The inspected pull-request head commits were authored by `Jubayar-Alam` or `dependabot[bot]`; none was attributed to Joy Kumar Bhuiyan. The source-code search on the default branch also returned no matching Joy name.
+The inspected pre-change default branch had two commits. Both were attributed to the GitHub login `Jubayar-Alam`. A commit-author search for the reported third-party contributor returned no commits. The inspected pull-request head commits were authored by `Jubayar-Alam` or `dependabot[bot]`; no third-party individual author was found. The source-code search on the default branch also returned no matching attribution.
 
 This evidence does not support rewriting the current default-branch history to remove a Joy-authored commit: no such commit was found in the inspected history. Rewriting history without an offending commit SHA would be destructive and would not reliably remove a cached GitHub contributor display or old pull-request metadata.
 
