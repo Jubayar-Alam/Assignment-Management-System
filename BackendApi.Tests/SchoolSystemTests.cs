@@ -265,16 +265,16 @@ public class SchoolSystemTests : IClassFixture<CustomWebApplicationFactory<Backe
     [Fact]
     public async Task Teacher_Cannot_Grade_A_Rejected_Submission()
     {
-        await SeedAcademicContextAsync(9101, "rejected-teacher@school.com", "rejected-student@school.com", addAllocation: true);
+        await SeedAcademicContextAsync(30001, "rejected-teacher@school.com", "rejected-student@school.com", addAllocation: true);
         await SeedAssignmentAndSubmissionAsync(
-            9101,
-            9101,
+            30001,
+            30001,
             "rejected-student@school.com",
             maxMarks: 50,
             status: SubmissionStatuses.Rejected);
         SetIdentity(AppRoles.Teacher, "rejected-teacher@school.com");
 
-        var response = await _client.PutAsJsonAsync("/api/submissions/9101/grade", new
+        var response = await _client.PutAsJsonAsync("/api/submissions/30001/grade", new
         {
             Marks = 40,
             Feedback = "Attempt to grade rejected work"
@@ -286,16 +286,16 @@ public class SchoolSystemTests : IClassFixture<CustomWebApplicationFactory<Backe
     [Fact]
     public async Task Teacher_Cannot_Change_A_Graded_Submission_Status()
     {
-        await SeedAcademicContextAsync(9201, "terminal-teacher@school.com", "terminal-student@school.com", addAllocation: true);
+        await SeedAcademicContextAsync(30002, "terminal-teacher@school.com", "terminal-student@school.com", addAllocation: true);
         await SeedAssignmentAndSubmissionAsync(
-            9201,
-            9201,
+            30002,
+            30002,
             "terminal-student@school.com",
             maxMarks: 50,
             status: SubmissionStatuses.Graded);
         SetIdentity(AppRoles.Teacher, "terminal-teacher@school.com");
 
-        var response = await _client.PutAsJsonAsync("/api/submissions/9201/status", new
+        var response = await _client.PutAsJsonAsync("/api/submissions/30002/status", new
         {
             Status = SubmissionStatuses.Returned
         });
@@ -306,16 +306,16 @@ public class SchoolSystemTests : IClassFixture<CustomWebApplicationFactory<Backe
     [Fact]
     public async Task Teacher_Cannot_Reject_A_Returned_Submission_Before_Resubmission()
     {
-        await SeedAcademicContextAsync(9301, "returned-teacher@school.com", "returned-student@school.com", addAllocation: true);
+        await SeedAcademicContextAsync(30003, "returned-teacher@school.com", "returned-student@school.com", addAllocation: true);
         await SeedAssignmentAndSubmissionAsync(
-            9301,
-            9301,
+            30003,
+            30003,
             "returned-student@school.com",
             maxMarks: 50,
             status: SubmissionStatuses.Returned);
         SetIdentity(AppRoles.Teacher, "returned-teacher@school.com");
 
-        var response = await _client.PutAsJsonAsync("/api/submissions/9301/status", new
+        var response = await _client.PutAsJsonAsync("/api/submissions/30003/status", new
         {
             Status = SubmissionStatuses.Rejected
         });
