@@ -197,6 +197,10 @@ public class SubmissionsController : ControllerBase
 
         if (submission?.Assignment is null) return NotFound();
         if (!await _access.CanManageAssignmentAsync(User, submission.Assignment, cancellationToken)) return Forbid();
+        if (submission.Status != SubmissionStatuses.UnderReview)
+        {
+            return Conflict(new { message = "Only submissions under review can be graded. Returned work must be resubmitted first." });
+        }
 
         if (grade.Marks > submission.Assignment.MaxMarks)
         {
@@ -229,6 +233,10 @@ public class SubmissionsController : ControllerBase
         if (!SubmissionStatuses.TeacherReviewOutcomes.Contains(dto.Status))
         {
             return BadRequest(new { message = "Status must be Returned or Rejected. Use the grade endpoint to mark work as Graded." });
+        }
+        if (submission.Status != SubmissionStatuses.UnderReview)
+        {
+            return Conflict(new { message = "Only submissions under review can be returned or rejected." });
         }
 
         var previousStatus = submission.Status;

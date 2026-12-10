@@ -263,6 +263,67 @@ public class SchoolSystemTests : IClassFixture<CustomWebApplicationFactory<Backe
     }
 
     [Fact]
+    public async Task Teacher_Cannot_Grade_A_Rejected_Submission()
+    {
+        await SeedAcademicContextAsync(30001, "rejected-teacher@school.com", "rejected-student@school.com", addAllocation: true);
+        await SeedAssignmentAndSubmissionAsync(
+            30001,
+            30001,
+            "rejected-student@school.com",
+            maxMarks: 50,
+            status: SubmissionStatuses.Rejected);
+        SetIdentity(AppRoles.Teacher, "rejected-teacher@school.com");
+
+        var response = await _client.PutAsJsonAsync("/api/submissions/30001/grade", new
+        {
+            Marks = 40,
+            Feedback = "Attempt to grade rejected work"
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Teacher_Cannot_Change_A_Graded_Submission_Status()
+    {
+        await SeedAcademicContextAsync(30002, "terminal-teacher@school.com", "terminal-student@school.com", addAllocation: true);
+        await SeedAssignmentAndSubmissionAsync(
+            30002,
+            30002,
+            "terminal-student@school.com",
+            maxMarks: 50,
+            status: SubmissionStatuses.Graded);
+        SetIdentity(AppRoles.Teacher, "terminal-teacher@school.com");
+
+        var response = await _client.PutAsJsonAsync("/api/submissions/30002/status", new
+        {
+            Status = SubmissionStatuses.Returned
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Teacher_Cannot_Reject_A_Returned_Submission_Before_Resubmission()
+    {
+        await SeedAcademicContextAsync(30003, "returned-teacher@school.com", "returned-student@school.com", addAllocation: true);
+        await SeedAssignmentAndSubmissionAsync(
+            30003,
+            30003,
+            "returned-student@school.com",
+            maxMarks: 50,
+            status: SubmissionStatuses.Returned);
+        SetIdentity(AppRoles.Teacher, "returned-teacher@school.com");
+
+        var response = await _client.PutAsJsonAsync("/api/submissions/30003/status", new
+        {
+            Status = SubmissionStatuses.Rejected
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task Student_Cannot_Resubmit_Graded_Work()
     {
         await SeedAcademicContextAsync(1700, "graded-teacher@school.com", "graded-student@school.com", addAllocation: true);
@@ -311,26 +372,26 @@ public class SchoolSystemTests : IClassFixture<CustomWebApplicationFactory<Backe
     [Fact]
     public async Task Cannot_Submit_After_Deadline_When_Late_Submissions_Disabled()
     {
-        await SeedAcademicContextAsync(1800, "late-teacher@school.com", "late-student@school.com", addAllocation: true);
+        await SeedAcademicContextAsync(9101, "late-teacher@school.com", "late-student@school.com", addAllocation: true);
         await SeedAsync(db =>
         {
             db.Assignments.Add(new Assignment
             {
-                Id = 1800,
+                Id = 9101,
                 Title = "Expired History Essay",
                 MaxMarks = 100,
-                ClassId = 1800,
-                SubjectId = 1800,
+                ClassId = 9101,
+                SubjectId = 9101,
                 DueDate = DateTime.UtcNow.AddDays(-2)
             });
-            db.SystemSettings.Add(new SystemSetting { Id = 1800, Key = "AllowLateSubmissions", Value = "false" });
+            db.SystemSettings.Add(new SystemSetting { Id = 9101, Key = "AllowLateSubmissions", Value = "false" });
             return db.SaveChangesAsync();
         });
         SetIdentity(AppRoles.Student, "late-student@school.com");
 
         var response = await _client.PostAsJsonAsync("/api/submissions", new
         {
-            AssignmentId = 1800,
+            AssignmentId = 9101,
             AnswerText = "My late answer"
         });
 
@@ -340,16 +401,16 @@ public class SchoolSystemTests : IClassFixture<CustomWebApplicationFactory<Backe
     [Fact]
     public async Task Complete_Submission_Workflow_Create_Update_And_Grade()
     {
-        await SeedAcademicContextAsync(1900, "workflow-teacher@school.com", "workflow-student@school.com", addAllocation: true);
+        await SeedAcademicContextAsync(9201, "workflow-teacher@school.com", "workflow-student@school.com", addAllocation: true);
         await SeedAsync(db =>
         {
             db.Assignments.Add(new Assignment
             {
-                Id = 1900,
+                Id = 9201,
                 Title = "Physics Lab Report",
                 MaxMarks = 100,
-                ClassId = 1900,
-                SubjectId = 1900,
+                ClassId = 9201,
+                SubjectId = 9201,
                 DueDate = DateTime.UtcNow.AddDays(5)
             });
             return db.SaveChangesAsync();
@@ -358,20 +419,20 @@ public class SchoolSystemTests : IClassFixture<CustomWebApplicationFactory<Backe
         SetIdentity(AppRoles.Student, "workflow-student@school.com");
         var createResponse = await _client.PostAsJsonAsync("/api/submissions", new
         {
-            AssignmentId = 1900,
+            AssignmentId = 9201,
             AnswerText = "Draft 1 Answer"
         });
         createResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var updateResponse = await _client.PostAsJsonAsync("/api/submissions", new
         {
-            AssignmentId = 1900,
+            AssignmentId = 9201,
             AnswerText = "Final Revised Answer"
         });
         updateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var submissionId = await ReadAsync(db => Task.FromResult(db.Submissions
-            .Single(s => s.AssignmentId == 1900 && s.StudentEmail == "workflow-student@school.com").Id));
+            .Single(s => s.AssignmentId == 9201 && s.StudentEmail == "workflow-student@school.com").Id));
 
         SetIdentity(AppRoles.Teacher, "workflow-teacher@school.com");
         var gradeResponse = await _client.PutAsJsonAsync($"/api/submissions/{submissionId}/grade", new
