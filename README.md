@@ -1,248 +1,205 @@
 # Assignment & Submission Management System
 
-[![CI](https://github.com/Joy-Kumar-Bhuiyan/Assignment-SubmissionManagementSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/Joy-Kumar-Bhuiyan/Assignment-SubmissionManagementSystem/actions/workflows/ci.yml)
+[![CI](https://github.com/Jubayar-Alam/Assignment-Management-System/actions/workflows/ci.yml/badge.svg)](https://github.com/Jubayar-Alam/Assignment-Management-System/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Jubayar-Alam/Assignment-Management-System/actions/workflows/codeql.yml/badge.svg)](https://github.com/Jubayar-Alam/Assignment-Management-System/actions/workflows/codeql.yml)
 
-A role-based assignment platform built to practise maintainable backend design with ASP.NET Core. Administrators manage academic data, allocated teachers publish and grade work, and students can access and submit only work belonging to their class. The React interface consumes the same authenticated REST API documented in Swagger.
+A role-based academic assignment platform built with ASP.NET Core 10, Entity Framework Core and PostgreSQL. Administrators manage academic structure and accounts, teachers work within assigned class/subject scopes, and students see and submit work for their own class.
 
-## Screenshots to add
+The project focuses on backend engineering: explicit authorization, relational constraints, audit history, secure configuration, integration boundaries and automated tests.
 
-Add these four real screenshots here after running the application:
+## At a glance
 
-1. `docs/images/login.png` — login screen.
-2. `docs/images/student-assignments.png` — student assignment list.
-3. `docs/images/teacher-grading.png` — teacher grading a submission.
-4. `docs/images/swagger-authorize.png` — Swagger with the JWT Authorize dialog.
-
-## Features by role
-
-| Role | Capabilities |
+| Area | Implementation |
 |---|---|
-| Admin | Manage users, classes, subjects, allocations and settings; view dashboards and audit events; access all assignment and submission records |
-| Teacher | Manage assignments and submissions only for allocated class-subject pairs; grade, return or reject work; read status history |
-| Student | View published assignments for their class; create or revise their own submissions; view only their own results |
+| API | ASP.NET Core 10 Web API |
+| Language | C# / .NET 10 |
+| Persistence | EF Core 10, PostgreSQL, Npgsql |
+| Authentication | JWT bearer tokens, BCrypt password hashing |
+| Frontend | React 19, Vite 8 |
+| Tests | xUnit, WebApplicationFactory, EF Core InMemory |
+| API documentation | Swagger / OpenAPI |
+| Observability | Serilog, liveness and readiness health checks |
+| Automation | GitHub Actions, Dependabot, CodeQL |
 
-```text
-UnderReview -> Graded
-UnderReview -> Returned -> UnderReview
-UnderReview -> Rejected
-```
+## Product capabilities
 
-Every status transition is stored in `SubmissionStatusHistories` with the previous status, new status, actor, role and UTC timestamp. Broader application actions are stored separately as `AuditEvents`.
+### Admin
+- Manage users, classes, subjects and teacher allocations.
+- Configure supported system settings.
+- Review dashboards, audit events and assignment data.
+- Export assignments as JSON or XML.
 
-## Tech stack
+### Teacher
+- Create and manage assignments only for allocated class/subject pairs.
+- Review, grade, return or reject submissions within that allocation.
+- Inspect submission status history and relevant dashboard metrics.
 
-- ASP.NET Core 10 Web API, C#, Entity Framework Core 10, Npgsql and PostgreSQL
-- JWT bearer authentication and BCrypt password hashing
-- React 19 and Vite
-- xUnit, FluentAssertions and EF Core InMemory
-- Swagger/OpenAPI, Serilog and ASP.NET Core health checks
-- GitHub Actions, Dependabot and CodeQL
+### Student
+- View published assignments available to their class.
+- Submit and revise work while it is eligible for review.
+- View their own submissions and grading outcomes.
+
+### Workflow and accountability
+- Submission states: `UnderReview`, `Returned`, `Graded` and `Rejected`.
+- Status changes are recorded with actor, role and UTC timestamp.
+- Application actions are recorded separately in audit events.
+- Email and signed outgoing webhooks are optional integrations and disabled by default.
 
 ## Architecture
 
-```text
-React/Vite UI
-     |
-     | HTTPS + JSON + JWT
-     v
-ASP.NET Core controllers (validation and HTTP mapping)
-     |
-     +--> access, audit and notification services
-     |
-     v
-EF Core DbContext --> PostgreSQL
-     |
-     +--> optional SMTP provider
-     +--> optional HMAC-signed webhook receiver
-```
+~~~text
+React 19 / Vite
+      |
+      | HTTPS + JSON + JWT
+      v
+ASP.NET Core controllers
+      |
+      +---- Access-control service
+      +---- Audit service
+      +---- Notification / integration services
+      |
+      v
+Entity Framework Core
+      |
+      v
+PostgreSQL
+~~~
 
-The project deliberately stays a single application. It does not add CQRS, MediatR, generic repositories, queues or microservices without a demonstrated need.
+The solution intentionally remains a modular monolith. It avoids introducing microservices, CQRS, a generic repository layer or a message broker without a concrete operational need.
 
-## Fresh-clone setup
+## Repository layout
+
+~~~text
+.
+├── BackendApi/             # API, controllers, domain models, services and migrations
+├── BackendApi.Tests/       # Automated API and service tests
+├── FrontendWeb/            # React application
+├── docs/                   # Security, design, demo and interview documentation
+├── .github/workflows/      # CI and CodeQL
+├── .env.example            # Configuration reference; not auto-loaded by ASP.NET Core
+├── AssignmentSubmissionManagementSystem.sln
+├── global.json
+└── README.md
+~~~
+
+## Run locally
 
 ### Prerequisites
-
 - Git
-- .NET SDK 10
-- Node.js 24 or a compatible active LTS release
-- PostgreSQL with an empty database named `SchoolDb`
+- .NET SDK **10.0.302** (see `global.json`)
+- Node.js **24**
+- PostgreSQL
 
-```bash
-git clone https://github.com/Joy-Kumar-Bhuiyan/Assignment-SubmissionManagementSystem.git
-cd Assignment-SubmissionManagementSystem
+Create an empty PostgreSQL database named `SchoolDb`. Then clone the repository:
+
+~~~bash
+git clone https://github.com/Jubayar-Alam/Assignment-Management-System.git
+cd Assignment-Management-System
 dotnet tool restore
-```
+~~~
 
-ASP.NET Core does **not** load `.env` automatically. `.env.example` is a deployment-variable reference only. For local development, use .NET User Secrets.
+ASP.NET Core does not load `.env` files automatically. Use .NET User Secrets for local-only values.
 
-Windows PowerShell:
+### Configure the API
 
-```powershell
+From the repository root:
+
+~~~powershell
 cd BackendApi
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=SchoolDb;Username=postgres;Password=YOUR_POSTGRES_PASSWORD"
-dotnet user-secrets set "Jwt:Key" "replace-with-at-least-32-random-bytes"
+dotnet user-secrets set "Jwt:Key" "REPLACE_WITH_AT_LEAST_32_RANDOM_BYTES"
 dotnet user-secrets set "SeedData:Enabled" "true"
-dotnet user-secrets set "SeedData:AdminPassword" "AdminDemo!2026"
-dotnet user-secrets set "SeedData:TeacherPassword" "TeacherDemo!2026"
-dotnet user-secrets set "SeedData:StudentPassword" "StudentDemo!2026"
+dotnet user-secrets set "SeedData:AdminPassword" "LocalAdmin!ChangeMe2026"
+dotnet user-secrets set "SeedData:TeacherPassword" "LocalTeacher!ChangeMe2026"
+dotnet user-secrets set "SeedData:StudentPassword" "LocalStudent!ChangeMe2026"
 dotnet ef database update
 dotnet run --launch-profile https
-```
+~~~
 
-macOS/Linux:
+Use a unique, randomly generated JWT key and strong, disposable demo passwords. Do not use sample values in a deployed environment. Demo seeding is opt-in and only runs when the Users table is empty.
 
-```bash
-cd BackendApi
-dotnet user-secrets set 'ConnectionStrings:DefaultConnection' 'Host=localhost;Port=5432;Database=SchoolDb;Username=postgres;Password=YOUR_POSTGRES_PASSWORD'
-dotnet user-secrets set 'Jwt:Key' 'replace-with-at-least-32-random-bytes'
-dotnet user-secrets set 'SeedData:Enabled' 'true'
-dotnet user-secrets set 'SeedData:AdminPassword' 'AdminDemo!2026'
-dotnet user-secrets set 'SeedData:TeacherPassword' 'TeacherDemo!2026'
-dotnet user-secrets set 'SeedData:StudentPassword' 'StudentDemo!2026'
-dotnet ef database update
-dotnet run --launch-profile https
-```
+The API launch profile uses the HTTPS port configured in `BackendApi/Properties/launchSettings.json`. Swagger is available in Development at `/swagger`; readiness and liveness probes are `/health/ready` and `/health/live`.
 
-Swagger: `https://localhost:5001/swagger`
-
-Health: `https://localhost:5001/health`
+### Run the frontend
 
 In a second terminal, from the repository root:
 
-```bash
+~~~bash
 cd FrontendWeb
 npm ci
 npm run dev
-```
+~~~
 
-Open `http://localhost:5173`. Vite proxies `/api` to the local HTTPS API.
+Open the local Vite URL printed in the terminal (normally `http://localhost:5173`). The development server proxies `/api` requests to the API.
 
-## Configuration
+## Configuration reference
 
-Use .NET User Secrets locally or environment variables in deployment. Nested keys use double underscores in environment variables, for example `Jwt__Key`.
+Use User Secrets locally and environment variables or a managed secret store in deployment. Nested configuration keys map to environment variables with double underscores, for example `Jwt__Key`.
 
-| Setting | Required | Default | Purpose |
-|---|---:|---|---|
-| `ConnectionStrings:DefaultConnection` | Yes outside tests | none | PostgreSQL connection string |
-| `Jwt:Key` | Yes | none | Signing key; startup fails below 32 UTF-8 bytes |
-| `Jwt:Issuer` | Yes | `AssignmentManagementSystem` | Expected token issuer |
-| `Jwt:Audience` | Yes | `AssignmentManagementSystemUsers` | Expected token audience |
-| `Jwt:ExpiryMinutes` | No | `60` | Token lifetime, clamped to 5–120 minutes |
-| `Cors:AllowedOrigins:0` | Yes | `http://localhost:5173` | Trusted frontend origin; add `:1`, `:2`, etc. for more |
-| `Database:MigrateOnStartup` | No | `false` | Applies EF migrations at startup |
-| `SeedData:Enabled` | No | `false` | Creates demo users when the Users table is empty |
-| `SeedData:AdminPassword` | When seeding | none | Local admin demo password, minimum 12 characters |
-| `SeedData:TeacherPassword` | When seeding | none | Local teacher demo password, minimum 12 characters |
-| `SeedData:StudentPassword` | When seeding | none | Local student demo password, minimum 12 characters |
-| `Email:Enabled` | No | `false` | Enables SMTP; otherwise a log-only provider is used |
-| `Email:Host`, `Port`, `UseSsl`, `Username`, `Password`, `FromAddress`, `FromName` | When email enabled | see `appsettings.json` | SMTP details |
-| `Webhook:Enabled` | No | `false` | Enables outgoing events |
-| `Webhook:Url` | When enabled | none | Trusted HTTPS receiver URL |
-| `Webhook:Secret` | When enabled | none | Minimum 32-byte HMAC-SHA256 secret |
-| `Webhook:TimeoutSeconds` | No | `5` | Timeout from 1 to 30 seconds |
-| `VITE_API_BASE_URL` | No | `/api` | Frontend API base for separate hosting |
+| Setting | Required | Purpose |
+|---|---:|---|
+| `ConnectionStrings:DefaultConnection` | Yes outside tests | PostgreSQL connection |
+| `Jwt:Key` | Yes | At least 32 bytes of unpredictable signing-key material |
+| `Jwt:Issuer`, `Jwt:Audience` | Yes | Token validation |
+| `Cors:AllowedOrigins:0` | Yes | Trusted browser origin; add indexed entries for additional origins |
+| `Database:MigrateOnStartup` | No; default false | Opt-in EF migration at startup |
+| `SeedData:Enabled` | No; default false | Opt-in local demo account creation |
+| `Email:Enabled` | No; default false | Enables configured SMTP delivery |
+| `Webhook:Enabled` | No; default false | Enables configured HMAC-signed outgoing events |
 
-Webhooks include `X-Webhook-Signature: sha256=<hex digest>`, retry once for HTTP 408, 429 or 5xx, and never roll back a successful business operation when delivery fails.
+See [`.env.example`](.env.example) for the complete variable list. It contains placeholders only and is a reference, not a secret store.
 
-## Demo accounts (local development only)
+## API overview
 
-| Role | Email | Local demo password |
-|---|---|---|
-| Admin | `admin@school.com` | `AdminDemo!2026` |
-| Teacher | `teacher@school.com` | `TeacherDemo!2026` |
-| Student | `student@school.com` | `StudentDemo!2026` |
+| Area | Routes |
+|---|---|
+| Authentication | `POST /api/auth/login` |
+| Assignments | `GET/POST /api/assignments`, `PUT/DELETE /api/assignments/{id}` |
+| Submissions | `GET/POST /api/submissions`, `GET /api/submissions/my`, grading, status and history routes |
+| Administration | `/api/users`, `/api/classes`, `/api/subjects`, `/api/allocations`, `/api/settings` |
+| Reporting | `/api/dashboard/summary`, `/api/audit-events` |
+| Integration | `/api/integrations/assignments/export?format=json` or `xml` |
+| Health | `/health/live`, `/health/ready` |
 
-These examples are for a disposable local database only. Never reuse them elsewhere. `DemoSeedTests` verifies that the seeder creates BCrypt hashes matching these configured values.
+Swagger provides detailed request and response schemas. Authenticated routes use the HTTP Bearer JWT scheme.
 
-## API summary
+## Verify the project
 
-```text
-POST   /api/auth/login
-GET    /health
+From the repository root:
 
-GET    /api/assignments?page=1&pageSize=20&classId=1&subjectId=2&status=published
-POST   /api/assignments
-PUT    /api/assignments/{id}
-DELETE /api/assignments/{id}
-
-GET    /api/submissions?page=1&pageSize=20&assignmentId=10&status=UnderReview
-GET    /api/submissions/my
-POST   /api/submissions
-PUT    /api/submissions/{id}/grade
-PATCH  /api/submissions/{id}/status
-GET    /api/submissions/{id}/history
-
-GET    /api/dashboard/summary
-GET    /api/audit-events?action=submission.graded&fromDate=2026-10-01
-GET    /api/integrations/assignments/export?format=json
-GET    /api/integrations/assignments/export?format=xml
-
-GET/POST/PUT/DELETE /api/users
-GET/POST/PUT/DELETE /api/classes
-GET/POST/PUT/DELETE /api/subjects
-GET/POST/DELETE     /api/allocations
-GET/POST            /api/settings
-```
-
-List endpoints return `totalItems`, `page`, `pageSize`, `totalPages` and `data`. `pageSize` is capped at 100. Swagger exposes schemas and a JWT **Authorize** button.
-
-## Tests
-
-```bash
+~~~bash
 dotnet restore AssignmentSubmissionManagementSystem.sln
-dotnet build AssignmentSubmissionManagementSystem.sln --no-restore --configuration Release
-dotnet test AssignmentSubmissionManagementSystem.sln --no-build --no-restore --configuration Release
+dotnet build AssignmentSubmissionManagementSystem.sln --configuration Release
+dotnet test AssignmentSubmissionManagementSystem.sln --configuration Release
 
 cd FrontendWeb
 npm ci
 npm run lint
 npm run build
 npm audit --audit-level=high
-```
+~~~
 
-Tests cover authentication throttling, role access, ownership and allocations, UTC deadline blocking, excessive marks, hidden drafts, validation and pagination, health, status history, audit events, dashboards, exports, HMAC webhooks, retry/disabled behavior and integration-failure isolation.
+The existing API test suite uses EF Core InMemory. It covers application behavior but does **not** prove PostgreSQL migrations, provider-specific SQL translation, transaction semantics or production query performance. A PostgreSQL-backed integration-test suite is a worthwhile next engineering step.
 
-Tests use EF Core InMemory. They are useful for business rules but cannot prove PostgreSQL migrations, constraints, SQL translation, transactions or query performance. Add PostgreSQL container integration tests before production.
+## Security and operational boundaries
 
-## Design decisions
+- JWT signature, issuer, audience and expiry are validated; weak/missing signing-key configuration prevents startup.
+- Passwords are BCrypt hashes; demo seeding is disabled by default.
+- Teacher authorization is scoped to class/subject allocations; student access is scoped to class and ownership.
+- Database constraints back up important uniqueness and value rules.
+- SMTP and outgoing webhooks are opt-in. Webhooks use HMAC-SHA256 signatures.
+- Rate limiting is in-process; multi-instance deployments need a shared gateway or distributed limiter.
+- Notifications are best effort; there is no durable outbox/retry queue.
+- Browser authentication currently uses session storage, not an HttpOnly cookie/CSRF architecture.
+- Production deployment still needs TLS, secret management, backups, restricted database networking, monitoring and restore drills.
 
-- **State workflow:** allowed transitions prevent arbitrary statuses from bypassing rules.
-- **Server-side authorization:** roles are backed by allocation, class and ownership checks.
-- **UTC deadlines:** deadlines and history timestamps are stored and compared in UTC.
-- **DTO boundaries:** controllers validate request DTOs and project responses instead of returning tracked EF entities.
-- **Options pattern:** SMTP and webhook settings are validated at startup and disabled by default.
-- **Best-effort notifications:** provider failures are logged after the database write and do not fail grading.
-- **In-memory tests:** fast rule coverage with the PostgreSQL limitations stated above.
+Read [`SECURITY.md`](SECURITY.md) and the [security audit](docs/SECURITY_AUDIT.md) before deploying. Any credential that entered Git history must be rotated; deleting a file or rewriting history does not replace rotation.
 
-## How this relates to CRM systems
+## Further documentation
 
-The same patterns appear in CRM work: users have roles and record ownership, teachers have scoped allocations, submissions move through controlled statuses, status history acts like an activity timeline, dashboards summarize pipeline state, and signed webhooks/email notify external systems without coupling them to the core transaction.
-
-## Security notes
-
-- Passwords are BCrypt hashes with work factor 12 and are never returned.
-- JWT validation checks signature, issuer, audience, expiry and per-user token version.
-- Login gives the same response for an unknown email and a wrong password and is rate limited.
-- CORS uses configured origins rather than `AllowAnyOrigin`.
-- Current files contain no real database password or JWT signing key.
-- Older commits contain reusable development credentials. Read [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md), rotate reused values and coordinate a history rewrite before treating the repository as clean.
-
-## Known limitations
-
-- No refresh tokens, password recovery, verified email, MFA or file upload.
-- Browser tokens use session storage rather than HttpOnly cookies with a CSRF design.
-- Notifications are best effort; there is no durable queue or transactional outbox.
-- Rate limiting is in-process and needs a shared strategy for multiple instances.
-- CI has no PostgreSQL container test or browser-level end-to-end test.
-- Docker Compose is not included because it was not verified in this environment.
-
-## What I would do next
-
-Add PostgreSQL Testcontainers coverage, browser end-to-end tests, password recovery and MFA, operational tracing, and a transactional outbox only when reliable external delivery becomes a requirement.
-
-## Additional documentation
-
-- [Security audit](docs/SECURITY_AUDIT.md)
+- [Security audit and hardening report](docs/SECURITY_AUDIT.md)
 - [Changes explained](docs/CHANGES_EXPLAINED.md)
 - [Three-minute demo script](docs/DEMO_SCRIPT.md)
 - [Interview guide](docs/INTERVIEW_GUIDE.md)
+- [Portfolio review](docs/PORTFOLIO_REVIEW.md)
+- [Resume notes](docs/RESUME_NOTES.md)
