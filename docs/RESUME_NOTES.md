@@ -25,7 +25,7 @@ Emphasize C#, controllers/services, dependency injection, EF Core migrations, LI
 
 ## Recommended GitHub metadata
 
-**Description:** Role-based assignment workflow with ASP.NET Core, PostgreSQL, React, audit reporting, and tested integrations.
+**Description:** Full-stack assignment and submission management system built with ASP.NET Core 10, React 19, EF Core 10, and PostgreSQL. Role-based workflows, JWT authorization, audit history, and Docker Compose.
 
 **Topics:** `csharp`, `dotnet`, `aspnet-core`, `web-api`, `entity-framework-core`, `postgresql`, `react`, `jwt`, `rest-api`, `xunit`, `webhooks`, `xml`
 
