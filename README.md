@@ -3,171 +3,184 @@
 [![CI](https://github.com/Jubayar-Alam/Assignment-Management-System/actions/workflows/ci.yml/badge.svg)](https://github.com/Jubayar-Alam/Assignment-Management-System/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Jubayar-Alam/Assignment-Management-System/actions/workflows/codeql.yml/badge.svg)](https://github.com/Jubayar-Alam/Assignment-Management-System/actions/workflows/codeql.yml)
 
-A role-based academic assignment platform built with ASP.NET Core 10, Entity Framework Core and PostgreSQL. Administrators manage academic structure and accounts, teachers work within assigned class/subject scopes, and students see and submit work for their own class.
+A role-based academic assignment platform built with **ASP.NET Core 10, React 19, Entity Framework Core 10 and PostgreSQL**. Administrators manage academic structure and accounts, teachers manage assignments within their allocations, and students submit work and receive feedback.
 
-The project focuses on backend engineering: explicit authorization, relational constraints, audit history, secure configuration, integration boundaries and automated tests.
+The project demonstrates practical full-stack engineering: JWT authentication, server-side role and resource authorization, relational constraints, audited submission workflows, database migrations, optional integrations, automated tests and a reproducible Docker Compose development environment.
 
-## At a glance
-
-| Area | Implementation |
-|---|---|
-| API | ASP.NET Core 10 Web API |
-| Language | C# / .NET 10 |
-| Persistence | EF Core 10, PostgreSQL, Npgsql |
-| Authentication | JWT bearer tokens, BCrypt password hashing |
-| Frontend | React 19, Vite 8 |
-| Tests | xUnit, WebApplicationFactory, EF Core InMemory |
-| API documentation | Swagger / OpenAPI |
-| Observability | Serilog, liveness and readiness health checks |
-| Automation | GitHub Actions, Dependabot, CodeQL |
-
-## Product capabilities
+## Features
 
 ### Admin
 - Manage users, classes, subjects and teacher allocations.
-- Configure supported system settings.
-- Review dashboards, audit events and assignment data.
-- Export assignments as JSON or XML.
+- Review dashboard summaries and audit events.
+- Manage supported system settings.
+- Export assignment data as JSON or XML.
 
 ### Teacher
-- Create and manage assignments only for allocated class/subject pairs.
-- Review, grade, return or reject submissions within that allocation.
-- Inspect submission status history and relevant dashboard metrics.
+- Create, update, publish and manage assignments for allocated class/subject pairs.
+- Review, grade, return or reject student submissions.
+- View submission status history and dashboard metrics.
 
 ### Student
 - View published assignments available to their class.
-- Submit and revise work while it is eligible for review.
-- View their own submissions and grading outcomes.
+- Submit answers and revise returned work.
+- View submission status, marks and teacher feedback.
 
-### Workflow and accountability
-- Submission states: `UnderReview`, `Returned`, `Graded` and `Rejected`.
-- Status changes are recorded with actor, role and UTC timestamp.
-- Application actions are recorded separately in audit events.
-- Email and signed outgoing webhooks are optional integrations and disabled by default.
+### Workflow and security
+- Explicit submission states: `UnderReview`, `Returned`, `Graded` and `Rejected`.
+- Validated state transitions prevent grading rejected work or changing terminal states.
+- Teacher actions are scoped to class/subject allocations.
+- Student access is scoped to class membership and submission ownership.
+- Status history and audit events record the actor, role and UTC timestamp.
+- JWT bearer authentication, BCrypt password hashing, request validation and database constraints.
+- Email and HMAC-signed outgoing webhooks are optional and disabled unless configured.
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite 8, JavaScript |
+| Backend | ASP.NET Core 10 Web API, C# |
+| Data access | Entity Framework Core 10 |
+| Database | PostgreSQL, Npgsql |
+| Authentication | JWT Bearer, BCrypt |
+| API documentation | Swagger / OpenAPI |
+| Logging and health | Serilog, liveness/readiness health checks |
+| Tests | xUnit, WebApplicationFactory, EF Core InMemory |
+| Quality and security | GitHub Actions, npm audit, NuGet audit, CodeQL, Dependabot |
+| Local runtime | Docker Compose |
 
 ## Architecture
 
 ~~~text
-React 19 / Vite
-      |
-      | HTTPS + JSON + JWT
-      v
-ASP.NET Core controllers
-      |
-      +---- Access-control service
-      +---- Audit service
-      +---- Notification / integration services
-      |
-      v
+Browser
+  |
+  v
+Nginx (static React app + /api and /swagger reverse proxy)
+  |
+  v
+ASP.NET Core Web API
+  |-- Authentication and authorization
+  |-- Assignment and submission workflows
+  |-- Audit and notification services
+  |
+  v
 Entity Framework Core
-      |
-      v
+  |
+  v
 PostgreSQL
 ~~~
 
-The solution intentionally remains a modular monolith. It avoids introducing microservices, CQRS, a generic repository layer or a message broker without a concrete operational need.
+The backend is a modular monolith. The API owns authorization and business rules; the browser is not treated as a security boundary.
 
-## Repository layout
+## Quick start — Docker Compose
 
-~~~text
-.
-├── BackendApi/             # API, controllers, domain models, services and migrations
-├── BackendApi.Tests/       # Automated API and service tests
-├── FrontendWeb/            # React application
-├── docs/                   # Security, design, demo and interview documentation
-├── .github/workflows/      # CI and CodeQL
-├── .env.example            # Configuration reference; not auto-loaded by ASP.NET Core
-├── AssignmentSubmissionManagementSystem.sln
-├── global.json
-└── README.md
-~~~
+This is the easiest way to run the complete application. You need **Docker Desktop** (or Docker Engine with the Compose v2 plugin); you do not need to install .NET, Node.js or PostgreSQL on your host.
 
-## Run locally
+1. Clone the repository:
 
-### Prerequisites
-- Git
+   ```bash
+   git clone https://github.com/Jubayar-Alam/Assignment-Management-System.git
+   cd Assignment-Management-System
+   ```
+
+2. Create your local environment file:
+
+   **PowerShell**
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   **macOS / Linux**
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Open `.env` and replace the local sample values for `POSTGRES_PASSWORD`, `Jwt__Key` and the three `SeedData__*Password` settings. Use unique values; the sample values are for local development only.
+
+4. Build and start the application:
+
+   ```bash
+   docker compose up --build --detach --wait
+   ```
+
+5. Open the application:
+
+   - Frontend: http://localhost:8080
+   - Swagger UI: http://localhost:8080/swagger
+   - Readiness: http://localhost:8080/health/ready
+   - Liveness: http://localhost:8080/health/live
+
+The API waits for PostgreSQL, applies EF Core migrations on startup and creates demo users when the database is empty.
+
+### Demo accounts
+
+The local Compose environment creates these accounts on a fresh database:
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@school.com` | `SeedData__AdminPassword` from `.env` |
+| Teacher | `teacher@school.com` | `SeedData__TeacherPassword` from `.env` |
+| Student | `student@school.com` | `SeedData__StudentPassword` from `.env` |
+
+Change these local credentials before using the application. The seeder does not overwrite accounts in a database that already contains users.
+
+### Useful Docker commands
+
+```bash
+# Follow application logs
+docker compose logs --follow api
+
+# Check service status
+docker compose ps
+
+# Stop services but keep database data
+docker compose down
+
+# Stop services and permanently delete the local database volume
+docker compose down --volumes
+```
+
+## Run without Docker
+
+For local development without the full Compose stack, install:
+
 - .NET SDK **10.0.302** (see `global.json`)
-- Node.js **24**
-- PostgreSQL
+- Node.js **24** and npm
+- PostgreSQL **17** (or a compatible supported PostgreSQL release)
 
-Create an empty PostgreSQL database named `SchoolDb`. Then clone the repository:
+Create a PostgreSQL database named `SchoolDb`, then configure the API with .NET User Secrets. From the repository root:
 
-~~~bash
-git clone https://github.com/Jubayar-Alam/Assignment-Management-System.git
-cd Assignment-Management-System
+```powershell
 dotnet tool restore
-~~~
+dotnet restore AssignmentSubmissionManagementSystem.sln
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=SchoolDb;Username=postgres;Password=YOUR_POSTGRES_PASSWORD" --project BackendApi
+dotnet user-secrets set "Jwt:Key" "REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_BYTES" --project BackendApi
+dotnet user-secrets set "Database:MigrateOnStartup" "true" --project BackendApi
+dotnet user-secrets set "SeedData:Enabled" "true" --project BackendApi
+dotnet user-secrets set "SeedData:AdminPassword" "YOUR_STRONG_ADMIN_PASSWORD" --project BackendApi
+dotnet user-secrets set "SeedData:TeacherPassword" "YOUR_STRONG_TEACHER_PASSWORD" --project BackendApi
+dotnet user-secrets set "SeedData:StudentPassword" "YOUR_STRONG_STUDENT_PASSWORD" --project BackendApi
+dotnet dev-certs https --trust
+dotnet run --project BackendApi --launch-profile https
+```
 
-ASP.NET Core does not load `.env` files automatically. Use .NET User Secrets for local-only values.
+On first use, trust the local HTTPS development certificate when your operating system prompts you. The API listens on `https://localhost:5001` and `http://localhost:5000`; Swagger is available at `https://localhost:5001/swagger`.
 
-### Configure the API
+In a second terminal:
 
-From the repository root:
-
-~~~powershell
-cd BackendApi
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=SchoolDb;Username=postgres;Password=YOUR_POSTGRES_PASSWORD"
-dotnet user-secrets set "Jwt:Key" "REPLACE_WITH_AT_LEAST_32_RANDOM_BYTES"
-dotnet user-secrets set "SeedData:Enabled" "true"
-dotnet user-secrets set "SeedData:AdminPassword" "LocalAdmin!ChangeMe2026"
-dotnet user-secrets set "SeedData:TeacherPassword" "LocalTeacher!ChangeMe2026"
-dotnet user-secrets set "SeedData:StudentPassword" "LocalStudent!ChangeMe2026"
-dotnet ef database update
-dotnet run --launch-profile https
-~~~
-
-Use a unique, randomly generated JWT key and strong, disposable demo passwords. Do not use sample values in a deployed environment. Demo seeding is opt-in and only runs when the Users table is empty.
-
-The API launch profile uses the HTTPS port configured in `BackendApi/Properties/launchSettings.json`. Swagger is available in Development at `/swagger`; readiness and liveness probes are `/health/ready` and `/health/live`.
-
-### Run the frontend
-
-In a second terminal, from the repository root:
-
-~~~bash
+```bash
 cd FrontendWeb
 npm ci
 npm run dev
-~~~
+```
 
-Open the local Vite URL printed in the terminal (normally `http://localhost:5173`). The development server proxies `/api` requests to the API.
+Open the Vite URL printed in the terminal (normally http://localhost:5173). The Vite development server proxies `/api` and `/health` requests to the API at `https://localhost:5001`.
 
-## Configuration reference
+## Build and test
 
-Use User Secrets locally and environment variables or a managed secret store in deployment. Nested configuration keys map to environment variables with double underscores, for example `Jwt__Key`.
+Run from the repository root:
 
-| Setting | Required | Purpose |
-|---|---:|---|
-| `ConnectionStrings:DefaultConnection` | Yes outside tests | PostgreSQL connection |
-| `Jwt:Key` | Yes | At least 32 bytes of unpredictable signing-key material |
-| `Jwt:Issuer`, `Jwt:Audience` | Yes | Token validation |
-| `Cors:AllowedOrigins:0` | Yes | Trusted browser origin; add indexed entries for additional origins |
-| `Database:MigrateOnStartup` | No; default false | Opt-in EF migration at startup |
-| `SeedData:Enabled` | No; default false | Opt-in local demo account creation |
-| `Email:Enabled` | No; default false | Enables configured SMTP delivery |
-| `Webhook:Enabled` | No; default false | Enables configured HMAC-signed outgoing events |
-
-See [`.env.example`](.env.example) for the complete variable list. It contains placeholders only and is a reference, not a secret store.
-
-## API overview
-
-| Area | Routes |
-|---|---|
-| Authentication | `POST /api/auth/login` |
-| Assignments | `GET/POST /api/assignments`, `PUT/DELETE /api/assignments/{id}` |
-| Submissions | `GET/POST /api/submissions`, `GET /api/submissions/my`, grading, status and history routes |
-| Administration | `/api/users`, `/api/classes`, `/api/subjects`, `/api/allocations`, `/api/settings` |
-| Reporting | `/api/dashboard/summary`, `/api/audit-events` |
-| Integration | `/api/integrations/assignments/export?format=json` or `xml` |
-| Health | `/health/live`, `/health/ready` |
-
-Swagger provides detailed request and response schemas. Authenticated routes use the HTTP Bearer JWT scheme.
-
-## Verify the project
-
-From the repository root:
-
-~~~bash
+```bash
 dotnet restore AssignmentSubmissionManagementSystem.sln
 dotnet build AssignmentSubmissionManagementSystem.sln --configuration Release
 dotnet test AssignmentSubmissionManagementSystem.sln --configuration Release
@@ -177,29 +190,36 @@ npm ci
 npm run lint
 npm run build
 npm audit --audit-level=high
+```
+
+The API unit/integration-style tests use EF Core InMemory for fast application-level coverage. The GitHub Actions pipeline additionally starts the Docker Compose stack against real PostgreSQL, checks migrations and health, signs in as the seeded administrator, and exercises an authenticated API operation.
+
+## Configuration
+
+- Local .NET development: use **User Secrets** or environment variables. ASP.NET Core does not load `.env` files automatically.
+- Docker Compose: copy `.env.example` to `.env`; Compose reads that file for local variable substitution.
+- Deployment: use a managed secret store, TLS termination, restricted database networking, backups, monitoring and a production-specific configuration. Do not deploy with the sample development credentials or Development environment.
+
+See [`.env.example`](.env.example), [`SECURITY.md`](SECURITY.md) and the [security audit](docs/SECURITY_AUDIT.md).
+
+## Repository layout
+
+~~~text
+.
+├── BackendApi/                 # ASP.NET Core API, domain, services and migrations
+│   └── Dockerfile
+├── BackendApi.Tests/           # xUnit test suite
+├── FrontendWeb/                # React/Vite app, Nginx config and Dockerfile
+├── docs/                       # Security, demo, interview and SQL documentation
+├── .github/workflows/          # CI and CodeQL
+├── compose.yaml                # Full local stack
+├── .env.example                # Local configuration template
+├── AssignmentSubmissionManagementSystem.sln
+└── README.md
 ~~~
 
-The existing API test suite uses EF Core InMemory. It covers application behavior but does **not** prove PostgreSQL migrations, provider-specific SQL translation, transaction semantics or production query performance. A PostgreSQL-backed integration-test suite is a worthwhile next engineering step.
+## Known limitations
 
-## Security and operational boundaries
+This is a portfolio project, not a claim of production certification. The current automated test suite does not replace a comprehensive PostgreSQL concurrency/transaction test suite, browser end-to-end coverage, penetration testing, production observability, backup/restore drills or an operational incident process. Rate limiting is process-local; notification delivery is best-effort rather than backed by a durable outbox.
 
-- JWT signature, issuer, audience and expiry are validated; weak/missing signing-key configuration prevents startup.
-- Passwords are BCrypt hashes; demo seeding is disabled by default.
-- Teacher authorization is scoped to class/subject allocations; student access is scoped to class and ownership.
-- Database constraints back up important uniqueness and value rules.
-- SMTP and outgoing webhooks are opt-in. Webhooks use HMAC-SHA256 signatures.
-- Rate limiting is in-process; multi-instance deployments need a shared gateway or distributed limiter.
-- Notifications are best effort; there is no durable outbox/retry queue.
-- Browser authentication currently uses session storage, not an HttpOnly cookie/CSRF architecture.
-- Production deployment still needs TLS, secret management, backups, restricted database networking, monitoring and restore drills.
-
-Read [`SECURITY.md`](SECURITY.md) and the [security audit](docs/SECURITY_AUDIT.md) before deploying. Any credential that entered Git history must be rotated; deleting a file or rewriting history does not replace rotation.
-
-## Further documentation
-
-- [Security audit and hardening report](docs/SECURITY_AUDIT.md)
-- [Changes explained](docs/CHANGES_EXPLAINED.md)
-- [Three-minute demo script](docs/DEMO_SCRIPT.md)
-- [Interview guide](docs/INTERVIEW_GUIDE.md)
-- [Portfolio review](docs/PORTFOLIO_REVIEW.md)
-- [Resume notes](docs/RESUME_NOTES.md)
+For a technical walkthrough, see [the demo script](docs/DEMO_SCRIPT.md), [the interview guide](docs/INTERVIEW_GUIDE.md) and [the security audit](docs/SECURITY_AUDIT.md).
