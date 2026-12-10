@@ -144,7 +144,7 @@ docker compose down --volumes
 
 For local development without the full Compose stack, install:
 
-- .NET SDK **10.0.302** (see `global.json`)
+- .NET SDK **10.0.302 or later in the .NET 10 feature band** (see `global.json`; later feature bands are allowed for container builds)
 - Node.js **24** and npm
 - PostgreSQL **17** (or a compatible supported PostgreSQL release)
 
