@@ -30,9 +30,9 @@ The repository is maintained under the authenticated GitHub account `Jubayar-Ala
 
 The inspected pre-change default branch had two commits. Both were attributed to the GitHub login `Jubayar-Alam`. A commit-author search for the reported third-party contributor returned no commits. The inspected pull-request head commits were authored by `Jubayar-Alam` or `dependabot[bot]`; no third-party individual author was found. The source-code search on the default branch also returned no matching attribution.
 
-This evidence does not support rewriting the current default-branch history to remove a Joy-authored commit: no such commit was found in the inspected history. Rewriting history without an offending commit SHA would be destructive and would not reliably remove a cached GitHub contributor display or old pull-request metadata.
+This evidence does not support rewriting the current default-branch history: no third-party individual commit was found in the inspected history. Rewriting history without an offending commit SHA would be destructive and would not reliably remove a cached GitHub contributor display or old pull-request metadata.
 
-If GitHub's contributor page still displays Joy, verify the exact contributor link and the commit(s) GitHub associates with that entry. If the entry is stale after a history change, allow GitHub's contributor statistics to recalculate. Do not rewrite unrelated valid commits or delete Dependabot records to manipulate attribution.
+If GitHub's contributor page still displays another person, verify the exact contributor link and the commit(s) GitHub associates with that entry. If the entry is stale after a history change, allow GitHub's contributor statistics to recalculate. Do not rewrite unrelated valid commits or delete Dependabot records to manipulate attribution.
 
 ### 2. Historical credentials
 
