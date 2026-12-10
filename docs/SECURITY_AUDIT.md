@@ -7,7 +7,7 @@
 
 The application has meaningful application-level controls: JWT validation, BCrypt password hashing, role and resource-level authorization, bounded request DTOs, relational uniqueness/check constraints, login rate limiting, submission status history, audit events, optional integrations and automated dependency/code scanning.
 
-The current default branch is maintained under the GitHub account `Jubayar-Alam`. The latest verified default-branch commit is `ec4dc74d82e486678809a8953f444029568cfa1c`; its commit author is `Jubayar-Alam`. The current `main` history contains two commits, both attributed by GitHub to `Jubayar-Alam`.
+The repository is maintained under the authenticated GitHub account `Jubayar-Alam`. At the start of this review, the two commits on `main` were both attributed by GitHub to `Jubayar-Alam`. The engineering changes in this review are also committed under that account.
 
 ## Controls present in the source
 
@@ -28,7 +28,7 @@ The current default branch is maintained under the GitHub account `Jubayar-Alam`
 
 ### 1. Repository authorship and the Joy Kumar Bhuiyan contributor entry
 
-The current default branch has two commits. Both are attributed to the GitHub login `Jubayar-Alam`. The commit search for `Joy-Kumar-Bhuiyan` returned no commits. The inspected pull-request head commits were authored by `Jubayar-Alam` or `dependabot[bot]`; none was attributed to Joy Kumar Bhuiyan. The current source-code search also returned no matching Joy name.
+The inspected pre-change default branch had two commits. Both were attributed to the GitHub login `Jubayar-Alam`. The commit search for `Joy-Kumar-Bhuiyan` returned no commits. The inspected pull-request head commits were authored by `Jubayar-Alam` or `dependabot[bot]`; none was attributed to Joy Kumar Bhuiyan. The source-code search on the default branch also returned no matching Joy name.
 
 This evidence does not support rewriting the current default-branch history to remove a Joy-authored commit: no such commit was found in the inspected history. Rewriting history without an offending commit SHA would be destructive and would not reliably remove a cached GitHub contributor display or old pull-request metadata.
 
@@ -49,9 +49,7 @@ Required actions:
 
 The earlier high-severity Vite dependency finding was addressed by upgrading the frontend dependency. The backend .NET 10 dependencies were updated and the NuGet audit was made part of CI.
 
-The latest verified run for commit `ec4dc74d82e486678809a8953f444029568cfa1c` passed the backend tests, backend dependency audit, frontend lint/build, npm high-severity audit and CodeQL. The backend test run reported 34 passing tests and no failures.
-
-The Docker Compose runtime smoke test introduced with the current engineering changes must pass before those new container files are treated as verified.
+The previous main-branch CI run passed the backend tests, backend dependency audit, frontend lint/build, npm high-severity audit and CodeQL. The new engineering pull request at commit `0c59c0a44a7202f73879bd5e1b54f5b5d6cf6a21` also passed all of those checks and CodeQL. The backend test run reported 34 passing tests and no failures. Its container job successfully built both images, started the full stack against PostgreSQL, checked readiness and Swagger, signed in as the seeded administrator, and created a class through the authenticated API.
 
 ### 4. Database and runtime verification
 
