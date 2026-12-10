@@ -1,13 +1,13 @@
 # Security audit and engineering status
 
-**Scope:** ASP.NET Core API, React/Vite frontend, EF Core data model, dependency manifests, CI pipeline, Docker Compose runtime and repository attribution.  
-**Status:** Source-level engineering review plus automated CI checks. This is not a penetration test, formal security assessment or production certification.
+**Scope:** ASP.NET Core API, React frontend, EF Core data model, dependency manifests, CI pipeline, and Docker Compose runtime.  
+**Status:** Source-level engineering review plus automated CI checks. This is not a penetration test, formal security assessment, or production certification.
 
 ## Executive summary
 
-The application has meaningful application-level controls: JWT validation, BCrypt password hashing, role and resource-level authorization, bounded request DTOs, relational uniqueness/check constraints, login rate limiting, submission status history, audit events, optional integrations and automated dependency/code scanning.
+The application includes several useful security controls: JWT validation, BCrypt password hashing, role and resource-level authorization, bounded request DTOs, relational uniqueness/check constraints, login rate limiting, submission status history, audit events, optional integrations, and automated dependency/code scanning.
 
-The repository is maintained under the authenticated GitHub account `Jubayar-Alam`. At the start of this review, the two commits on `main` were both attributed by GitHub to `Jubayar-Alam`. The engineering changes in this review are also committed under that account.
+A passing automated scan means that the configured scanners did not report a finding for the checked commit. It does not prove that the application has no vulnerabilities or that a production deployment is secure.
 
 ## Controls present in the source
 
@@ -26,17 +26,9 @@ The repository is maintained under the authenticated GitHub account `Jubayar-Ala
 
 ## Findings and actions
 
-### 1. Repository authorship and contributor attribution
+### 1. Historical credentials
 
-The inspected pre-change default branch had two commits. Both were attributed to the GitHub login `Jubayar-Alam`. A commit-author search for the reported third-party contributor returned no commits. The inspected pull-request head commits were authored by `Jubayar-Alam` or `dependabot[bot]`; no third-party individual author was found. The source-code search on the default branch also returned no matching attribution.
-
-This evidence does not support rewriting the current default-branch history: no third-party individual commit was found in the inspected history. Rewriting history without an offending commit SHA would be destructive and would not reliably remove a cached GitHub contributor display or old pull-request metadata.
-
-If GitHub's contributor page still displays another person, verify the exact contributor link and the commit(s) GitHub associates with that entry. If the entry is stale after a history change, allow GitHub's contributor statistics to recalculate. Do not rewrite unrelated valid commits or delete Dependabot records to manipulate attribution.
-
-### 2. Historical credentials
-
-A previous development artifact was reported to contain a database password and JWT signing key. Removing a file from the current tree does not invalidate copies in old commits, clones, caches or forks.
+A previous development artifact was reported to contain a database password and JWT signing key. Removing a file from the current tree does not invalidate copies in old commits, clones, caches, or forks.
 
 Required actions:
 
@@ -45,19 +37,21 @@ Required actions:
 3. Review deployed secrets and logs for reuse.
 4. Keep secrets out of Git. The committed `.env.example` contains local-only sample values; replace them in your ignored local `.env` file and never use them in production.
 
-### 3. Dependency and CI status
+### 2. Dependency and CI verification
 
-The earlier high-severity Vite dependency finding was addressed by upgrading the frontend dependency. The backend .NET 10 dependencies were updated and the NuGet audit was made part of CI.
+The frontend dependency set is checked with `npm audit --audit-level=high`; the backend dependency set is checked with NuGet audit. CodeQL analyzes the C# and JavaScript/TypeScript code. Dependabot is configured to propose dependency updates.
 
-The previous main-branch CI run passed the backend tests, backend dependency audit, frontend lint/build, npm high-severity audit and CodeQL. The new engineering pull request at commit `0c59c0a44a7202f73879bd5e1b54f5b5d6cf6a21` also passed all of those checks and CodeQL. The backend test run reported 34 passing tests and no failures. Its container job successfully built both images, started the full stack against PostgreSQL, checked readiness and Swagger, signed in as the seeded administrator, and created a class through the authenticated API.
+The CI pipeline also builds the backend, runs the xUnit suite, lints and builds the frontend, validates the Compose configuration, builds both container images, and starts the full application against PostgreSQL. The container smoke tests check frontend availability, database readiness, Swagger, seeded administrator login, and an authenticated class-creation request.
 
-### 4. Database and runtime verification
+Record the latest successful workflow run and commit here after CI completes. Do not describe a scan as a guarantee of zero vulnerabilities.
 
-The xUnit suite uses EF Core InMemory for fast application-level tests. InMemory is not PostgreSQL and does not prove provider-specific SQL translation, migration compatibility, transaction semantics, locking or concurrent-write behavior.
+### 3. Database and runtime verification
 
-The Docker Compose verification is intended to cover a real PostgreSQL startup, EF migrations, readiness, seeded admin login and an authenticated class-management request. A broader PostgreSQL integration suite and concurrency tests remain recommended.
+The xUnit suite uses EF Core InMemory for fast application-level tests. InMemory is not PostgreSQL and does not prove provider-specific SQL translation, migration compatibility, transaction semantics, locking, or concurrent-write behavior.
 
-### 5. Operational controls still needed
+The Docker Compose smoke test exercises the application against a real PostgreSQL service, including startup migrations and authenticated API behavior. A broader PostgreSQL integration suite and concurrency tests remain recommended.
+
+### 4. Operational controls still needed
 
 - Use TLS and restrict PostgreSQL network access in deployed environments.
 - Store secrets in a managed secret store and rotate them periodically.
@@ -65,11 +59,11 @@ The Docker Compose verification is intended to cover a real PostgreSQL startup, 
 - Use centralized rate limiting for multiple API instances; the current limiter is process-local.
 - Add durable notification delivery (transactional outbox/queue) if email or webhook delivery becomes business-critical.
 - Consider short-lived access tokens in Secure, HttpOnly cookies with an explicit CSRF design; the current browser client uses session storage.
-- Add monitoring, alerting, retention rules and an incident-response procedure.
-- Add browser end-to-end tests for Admin, Teacher and Student workflows.
+- Add monitoring, alerting, retention rules, and an incident-response procedure.
+- Add browser end-to-end tests for Admin, Teacher, and Student workflows.
 
 ## Verification boundaries
 
-Passing CI establishes that the configured checks pass for a specific commit. It does not establish that a deployed environment is secure, that every PostgreSQL concurrency scenario is covered, or that the application has no exploitable vulnerabilities.
+Passing CI establishes that the configured checks passed for a specific commit. It does not establish that a deployed environment is secure, that every PostgreSQL concurrency scenario is covered, or that the application has no exploitable vulnerabilities.
 
 Do not describe this report as a penetration test or certification.
