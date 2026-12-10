@@ -5,6 +5,8 @@
 
 A role-based academic assignment platform built with **ASP.NET Core 10, React 19, Entity Framework Core 10 and PostgreSQL**. Administrators manage academic structure and accounts, teachers manage assignments within their allocations, and students submit work and receive feedback.
 
+**Project owner and maintainer:** Md. Jubayar Alam Rafi (`Jubayar-Alam`).
+
 The project demonstrates practical full-stack engineering: JWT authentication, server-side role and resource authorization, relational constraints, audited submission workflows, database migrations, optional integrations, automated tests and a reproducible Docker Compose development environment.
 
 ## Features
@@ -223,3 +225,7 @@ See [`.env.example`](.env.example), [`SECURITY.md`](SECURITY.md) and the [securi
 This is a portfolio project, not a claim of production certification. The current automated test suite does not replace a comprehensive PostgreSQL concurrency/transaction test suite, browser end-to-end coverage, penetration testing, production observability, backup/restore drills or an operational incident process. Rate limiting is process-local; notification delivery is best-effort rather than backed by a durable outbox.
 
 For a technical walkthrough, see [the demo script](docs/DEMO_SCRIPT.md), [the interview guide](docs/INTERVIEW_GUIDE.md) and [the security audit](docs/SECURITY_AUDIT.md).
+
+## License and third-party software
+
+This repository does not currently include a project-level `LICENSE` file. No open-source reuse or redistribution permission is granted for the project code by this README. Third-party frameworks, libraries and tools remain the property of their respective authors and are governed by their own licenses.
