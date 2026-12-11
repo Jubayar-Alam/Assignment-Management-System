@@ -64,6 +64,12 @@ jobs:
       SeedData__StudentPassword: CI-Student-Password-2026!
     steps:
       - uses: actions/checkout@v7
+      - name: Validate startup scripts
+        run: bash -n scripts/start.sh
+      - name: Validate PowerShell startup script syntax
+        shell: pwsh
+        run: |
+          $null = [scriptblock]::Create((Get-Content scripts/start.ps1 -Raw))
       - name: Validate Compose configuration
         run: docker compose config --quiet
       - name: Build full-stack images
