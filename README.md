@@ -255,7 +255,7 @@ The passwords are **not fixed demo passwords**. The startup script generates ran
 5. **Student:** sign in again and verify the marks and feedback.
 6. **Swagger:** inspect the API endpoints and try the dashboard, submission history and export endpoints.
 
-For a timed presentation, use the [three-minute recruiter demo script](docs/DEMO_SCRIPT.md).
+For a timed presentation, use the [three-minute project demo guide](docs/DEMO_GUIDE.md).
 
 ### Existing database versus fresh demo
 
@@ -492,11 +492,11 @@ This repository is a portfolio project and should be evaluated with its document
 - Production observability, centralized log/metric collection, backup/restore drills, incident response and penetration testing are deployment responsibilities.
 - A successful CI or CodeQL run is not a guarantee that the application has no security defects.
 
-These limitations are documented deliberately rather than hidden. See the [security audit](docs/SECURITY_AUDIT.md) and [recruiter demo script](docs/DEMO_SCRIPT.md).
+These limitations are documented deliberately rather than hidden. See the [security audit](docs/SECURITY_AUDIT.md) and [project demo guide](docs/DEMO_GUIDE.md).
 
 ## Project documentation
 
-- [Recruiter demo script](docs/DEMO_SCRIPT.md)
+- [Project demo guide](docs/DEMO_GUIDE.md)
 - [Security audit and engineering status](docs/SECURITY_AUDIT.md)
 - [Security policy](SECURITY.md)
 
