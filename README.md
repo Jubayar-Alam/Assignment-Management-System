@@ -74,62 +74,72 @@ PostgreSQL
 
 The backend is a modular monolith. The API owns authorization and business rules; the browser is not treated as a security boundary.
 
-## Quick start — Docker Compose
+## Quick start — one command (recommended)
 
-This is the easiest way to run the complete application. You need **Docker Desktop** (or Docker Engine with the Compose v2 plugin); you do not need to install .NET, Node.js or PostgreSQL on your host.
+The complete application runs with Docker Compose. You need **Docker Desktop** on Windows/macOS, or Docker Engine plus the Compose v2 plugin on Linux. Start Docker before running the setup script. You do not need to install .NET, Node.js, or PostgreSQL on your computer.
 
-1. Clone the repository:
+Clone the repository:
 
-   ```bash
-   git clone https://github.com/Jubayar-Alam/Assignment-Management-System.git
-   cd Assignment-Management-System
-   ```
+~~~bash
+git clone https://github.com/Jubayar-Alam/Assignment-Management-System.git
+cd Assignment-Management-System
+~~~
 
-2. Create your local environment file:
+Run the matching startup script from the repository root:
 
-   **PowerShell**
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+**Windows PowerShell**
 
-   **macOS / Linux**
-   ```bash
-   cp .env.example .env
-   ```
+~~~powershell
+powershell -ExecutionPolicy Bypass -File ./scripts/start.ps1
+~~~
 
-3. Open `.env` and replace the local sample values for `POSTGRES_PASSWORD`, `Jwt__Key` and the three `SeedData__*Password` settings. Use unique values; the sample values are for local development only.
+**macOS / Linux**
 
-4. Build and start the application:
+~~~bash
+bash ./scripts/start.sh
+~~~
 
-   ```bash
-   docker compose up --build --detach --wait
-   ```
+The script creates **.env** if needed, replaces the known sample placeholders with cryptographically random local secrets, preserves any custom values already in .env, builds the containers, starts PostgreSQL/API/frontend, and waits for the services to become ready. When it generates credentials, it prints the three demo passwords. They are also stored in your ignored local .env file. Never commit or share that file.
 
-5. Open the application:
+Open the application:
 
-   - Frontend: http://localhost:8080
-   - Swagger UI: http://localhost:8080/swagger
-   - Readiness: http://localhost:8080/health/ready
-   - Liveness: http://localhost:8080/health/live
+- **Frontend:** http://localhost:8080
+- **Swagger UI:** http://localhost:8080/swagger
+- **Readiness:** http://localhost:8080/health/ready
+- **Liveness:** http://localhost:8080/health/live
 
-The API waits for PostgreSQL, applies EF Core migrations on startup and creates demo users when the database is empty.
+### Ready-to-use demo environment
 
-### Demo accounts
+On a fresh database, the seeder creates:
 
-The local Compose environment creates these accounts on a fresh database:
+- Admin: admin@school.com
+- Teacher: teacher@school.com
+- Student: student@school.com
+- Class: Class 10, section A
+- Subject: Mathematics (MATH-101)
+- Teacher allocation: the demo teacher is assigned to Mathematics for Class 10-A.
+- Published assignment: Algebra Practice - Demo, worth 20 marks, with a due date seven days after the database is seeded.
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@school.com` | `SeedData__AdminPassword` from `.env` |
-| Teacher | `teacher@school.com` | `SeedData__TeacherPassword` from `.env` |
-| Student | `student@school.com` | `SeedData__StudentPassword` from `.env` |
+The startup script prints the generated passwords for all three accounts. Log in to the frontend separately with each role:
 
-Change these local credentials before using the application. The seeder does not overwrite accounts in a database that already contains users.
+1. **Admin:** review the users, class, subject, and teacher allocation.
+2. **Teacher:** open the published Algebra Practice assignment and review submissions.
+3. **Student:** open the same assignment and submit an answer.
+4. **Teacher again:** grade the submission.
+5. **Student again:** confirm that the grade and feedback are visible.
+
+The seeder runs only when the database has no users. It never resets or overwrites an existing database. If you previously started an older version of this project and want a completely fresh local demo, you can delete the local database volume and start again:
+
+~~~bash
+docker compose down --volumes
+~~~
+
+**Warning:** the command above permanently deletes the local PostgreSQL data. Do not run it if you need to keep your existing local records.
 
 ### Useful Docker commands
 
-```bash
-# Follow application logs
+~~~bash
+# Follow API logs
 docker compose logs --follow api
 
 # Check service status
@@ -138,9 +148,9 @@ docker compose ps
 # Stop services but keep database data
 docker compose down
 
-# Stop services and permanently delete the local database volume
-docker compose down --volumes
-```
+# Start again without rebuilding
+docker compose up --detach --wait
+~~~
 
 ## Run without Docker
 
@@ -213,6 +223,7 @@ See [`.env.example`](.env.example), [`SECURITY.md`](SECURITY.md) and the [securi
 ├── BackendApi.Tests/           # xUnit test suite
 ├── FrontendWeb/                # React/Vite app, Nginx config and Dockerfile
 ├── docs/                       # Security, demo, interview and SQL documentation
+├── scripts/                    # One-command local startup scripts
 ├── .github/workflows/          # CI and CodeQL
 ├── compose.yaml                # Full local stack
 ├── .env.example                # Local configuration template
