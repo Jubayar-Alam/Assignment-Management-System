@@ -1,6 +1,23 @@
-node_modules
-dist
+# Source-control and editor metadata
+.git
+.github
+.vs
+.idea
+.vscode
+
+# Local environment files and secrets
 .env
 .env.*
-!.env.example
+**/secrets.json
+**/secrets.*.json
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+
+# Dependencies, build output and logs
+node_modules
+dist
+dist-ssr
+*.local
 *.log

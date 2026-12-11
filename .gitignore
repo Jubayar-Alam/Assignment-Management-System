@@ -1,40 +1,60 @@
-# =========================
 # .NET build output
-# =========================
 **/bin/
 **/obj/
+TestResults/
+coverage/
+.coverage
+.coverage.*
 *.user
 *.suo
-TestResults/
+*.userosscache
+*.sln.docstates
 
-# =========================
-# Visual Studio
-# =========================
+# Visual Studio and editors
 .vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
 
-# =========================
-# Local configuration / secrets
-# =========================
-appsettings.Development.json
-appsettings.Local.json
+# Local configuration and secrets
 .env
 .env.*
 !.env.example
+**/appsettings.*.json
+!**/appsettings.example.json
+**/secrets.json
+**/secrets.*.json
 
-# =========================
-# Logs
-# =========================
+# Private keys and local certificates
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.jks
+**/*.keystore
+
+# Local database files, exports and backups
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.db-shm
+**/*.db-wal
+**/*.bak
+**/*.dump
+**/*.backup
+
+# Logs and temporary files
 logs/
+**/logs/
 *.log
+*.tmp
+*.temp
 
-# =========================
-# Node dependencies & build output
-# =========================
+# Node dependencies and build output
 **/node_modules/
 **/dist/
+**/dist-ssr/
 
-# =========================
-# System files
-# =========================
+# OS files
 .DS_Store
 Thumbs.db

@@ -1,13 +1,40 @@
+# Git metadata and development tooling
 .git
 .github
 .vs
+.idea
+.vscode
+
+# Local configuration and secrets
+.env
+.env.*
+**/appsettings.*.json
+**/secrets.json
+**/secrets.*.json
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.jks
+**/*.keystore
+
+# Build output, dependencies and test artifacts
 **/bin
 **/obj
 **/node_modules
 **/dist
+**/dist-ssr
 **/TestResults
-.env
-.env.*
-!.env.example
-*.user
-*.suo
+**/coverage
+**/logs
+**/*.log
+
+# Not needed by the API image build context
+BackendApi.Tests
+FrontendWeb
+docs
+scripts
+README.md
+SECURITY.md
+compose.yaml
+.env.example

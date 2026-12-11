@@ -215,7 +215,7 @@ The startup script:
 7. Starts the frontend and waits for the services to become healthy.
 8. Prints the local demo account passwords if it generated them.
 
-Your .env file contains local secrets and is ignored by Git. Keep it private; never commit or share it.
+Your .env file contains local secrets and is ignored by Git. Keep it private; never commit or share it. The Compose frontend port is bound to 127.0.0.1, so the local demo is not exposed on your LAN by default.
 
 ### 3. Open the application
 
@@ -470,7 +470,7 @@ See [.env.example](.env.example) for the complete local template.
 │   ├── src/                     # React application
 │   ├── Dockerfile
 │   └── nginx.conf
-├── docs/                        # Demo, interview, SQL and security documentation
+├── docs/                        # Project demo and engineering documentation
 ├── scripts/                     # Windows and macOS/Linux startup scripts
 ├── .github/
 │   ├── workflows/               # CI and CodeQL
@@ -492,17 +492,12 @@ This repository is a portfolio project and should be evaluated with its document
 - Production observability, centralized log/metric collection, backup/restore drills, incident response and penetration testing are deployment responsibilities.
 - A successful CI or CodeQL run is not a guarantee that the application has no security defects.
 
-These limitations are documented deliberately rather than hidden. See [the portfolio review](docs/PORTFOLIO_REVIEW.md), [security audit](docs/SECURITY_AUDIT.md) and [recruiter demo script](docs/DEMO_SCRIPT.md).
+These limitations are documented deliberately rather than hidden. See the [security audit](docs/SECURITY_AUDIT.md) and [recruiter demo script](docs/DEMO_SCRIPT.md).
 
 ## Project documentation
 
 - [Recruiter demo script](docs/DEMO_SCRIPT.md)
-- [Interview guide](docs/INTERVIEW_GUIDE.md)
-- [Portfolio review](docs/PORTFOLIO_REVIEW.md)
-- [Security audit](docs/SECURITY_AUDIT.md)
-- [SQL interview guide](docs/SQL_INTERVIEW_GUIDE.md)
-- [SQL practice script](docs/MSSQL_PRACTICE.sql)
-- [Change explanations](docs/CHANGES_EXPLAINED.md)
+- [Security audit and engineering status](docs/SECURITY_AUDIT.md)
 - [Security policy](SECURITY.md)
 
 ## License

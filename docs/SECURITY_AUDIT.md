@@ -26,16 +26,18 @@ A passing automated scan means that the configured scanners did not report a fin
 
 ## Findings and actions
 
-### 1. Historical credentials
+### 1. Secret and configuration review
 
-A previous development artifact was reported to contain a database password and JWT signing key. Removing a file from the current tree does not invalidate copies in old commits, clones, caches, or forks.
+The current public `main` tree has an empty database connection string and empty JWT key in `BackendApi/appsettings.json`. The committed `.env.example` uses explicitly labelled local-only/template values rather than production credentials. The initial commit and the reachable `main` history reviewed for this report also contain template configuration, not a usable live connection string or signing key. No usable credential was identified in this scoped review.
+
+This review cannot establish whether a real secret was ever present in a local-only file, an unreviewed ref, a fork, an external copy, or a deleted artifact outside the inspected history. If any real database password or JWT signing key was ever committed, shared, or reused, treat it as compromised and rotate it.
 
 Required actions:
 
-1. Rotate the database password and JWT signing key if either was real or reused.
-2. Replace the JWT key to invalidate tokens signed with an exposed key.
-3. Review deployed secrets and logs for reuse.
-4. Keep secrets out of Git. The committed `.env.example` contains local-only sample values; replace them in your ignored local `.env` file and never use them in production.
+1. Keep real credentials in ignored local files, .NET User Secrets, or a managed secret store—not in tracked configuration.
+2. Rotate any real database password that may have been exposed, and update the deployment secret.
+3. Replace any real JWT signing key that may have been exposed; this invalidates tokens signed with that key.
+4. Review deployed secrets and logs for reuse. The committed `.env.example` is a template only; the startup scripts generate random local values in the ignored `.env` file.
 
 ### 2. Dependency and CI verification
 

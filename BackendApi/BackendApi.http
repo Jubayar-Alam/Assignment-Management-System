@@ -1,6 +1,28 @@
-@BackendApi_HostAddress = http://localhost:5288
+@BackendApi_HostAddress = https://localhost:5001
+@AdminEmail = admin@school.com
+@AdminPassword = REPLACE_WITH_THE_LOCAL_PASSWORD_PRINTED_BY_THE_STARTUP_SCRIPT
+@AccessToken = REPLACE_WITH_THE_JWT_RETURNED_BY_LOGIN
 
-GET {{BackendApi_HostAddress}}/weatherforecast/
+### Check API readiness
+GET {{BackendApi_HostAddress}}/health/ready
+Accept: application/json
+
+###
+
+### Sign in with the local demo administrator
+POST {{BackendApi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{AdminEmail}}",
+  "password": "{{AdminPassword}}"
+}
+
+###
+
+### View the authenticated administrator dashboard
+GET {{BackendApi_HostAddress}}/api/dashboard/summary
+Authorization: Bearer {{AccessToken}}
 Accept: application/json
 
 ###
