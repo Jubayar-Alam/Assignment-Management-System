@@ -99,6 +99,55 @@ jobs:
             -d '{"name":"CI Smoke Test","section":"A"}' \
             http://127.0.0.1:8080/api/classes)
           printf '%s' "$created" | jq -e '.id > 0'
+      - name: Smoke test seeded Teacher and Student workflow
+        run: |
+          teacher_response=$(curl --fail --silent --show-error \
+            -H "Content-Type: application/json" \
+            -d "{\"email\":\"teacher@school.com\",\"password\":\"$SeedData__TeacherPassword\"}" \
+            http://127.0.0.1:8080/api/auth/login)
+          teacher_token=$(printf '%s' "$teacher_response" | jq -er '.token')
+
+          teacher_assignments=$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $teacher_token" \
+            http://127.0.0.1:8080/api/assignments)
+          assignment_id=$(printf '%s' "$teacher_assignments" | jq -er '.data[0].id')
+
+          student_response=$(curl --fail --silent --show-error \
+            -H "Content-Type: application/json" \
+            -d "{\"email\":\"student@school.com\",\"password\":\"$SeedData__StudentPassword\"}" \
+            http://127.0.0.1:8080/api/auth/login)
+          student_token=$(printf '%s' "$student_response" | jq -er '.token')
+
+          student_assignments=$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $student_token" \
+            http://127.0.0.1:8080/api/assignments)
+          printf '%s' "$student_assignments" | jq -e --argjson id "$assignment_id" 'any(.data[]; .id == $id)'
+
+          submission=$(curl --fail --silent --show-error \
+            --request POST \
+            -H "Authorization: Bearer $student_token" \
+            -H "Content-Type: application/json" \
+            -d "{\"assignmentId\":$assignment_id,\"answerText\":\"CI demo submission: x equals six; x squared minus nine equals (x minus three)(x plus three).\"}" \
+            http://127.0.0.1:8080/api/submissions)
+          submission_id=$(printf '%s' "$submission" | jq -er '.id')
+
+          graded=$(curl --fail --silent --show-error \
+            --request PUT \
+            -H "Authorization: Bearer $teacher_token" \
+            -H "Content-Type: application/json" \
+            -d '{"marks":18,"feedback":"CI end-to-end verification passed."}' \
+            "http://127.0.0.1:8080/api/submissions/$submission_id/grade")
+          printf '%s' "$graded" | jq -e '.status == "Graded" and .marks == 18'
+
+          my_submissions=$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $student_token" \
+            http://127.0.0.1:8080/api/submissions/my)
+          printf '%s' "$my_submissions" | jq -e --argjson id "$submission_id" 'any(.[]; .id == $id and .status == "Graded")'
+
+          forbidden_status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            -H "Authorization: Bearer $student_token" \
+            http://127.0.0.1:8080/api/submissions)
+          test "$forbidden_status" = "403"
       - name: Stop full stack
         if: always()
         run: docker compose down --volumes --remove-orphans
