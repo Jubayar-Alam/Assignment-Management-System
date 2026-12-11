@@ -19,7 +19,7 @@ function New-RandomSecret {
         $generator.Dispose()
     }
 
-    return [Convert]::ToBase64String($bytes).TrimEnd("=").Replace("+", "-").Replace("/", "_")
+    return [Convert]::ToBase64String($bytes).TrimEnd([char[]]@("=")).Replace("+", "-").Replace("/", "_")
 }
 
 function Get-EnvValue {
